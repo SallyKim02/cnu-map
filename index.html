@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>어디있충 — 충남대 편의시설 찾기</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #1B3A6B;
+            --primary-light: #E8EEF7;
+            --primary-dark: #122649;
+            --card: #ffffff;
+            --text: #1a1a2e;
+            --muted: #6c757d;
+            --border: #e2e6ea;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+            --radius: 14px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+            background: #fff;
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Views ── */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* ══════════════════════════════
+           HOME VIEW
+        ══════════════════════════════ */
+        #homeView {
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 20px 40px;
+        }
+        #homeView.active {
+            display: flex;
+        }
+
+        .home-logo-wrap {
+            margin-top: 22vh;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .home-logo {
+            width: 160px;
+            height: auto;
+            object-fit: contain;
+        }
+        .home-tagline {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 6px;
+            letter-spacing: 0.2px;
+        }
+
+        .home-buildings {
+            width: 100%;
+            max-width: 480px;
+            margin-top: 36px;
+        }
+        .home-buildings-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .building-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .building-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 18px 12px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .building-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+        }
+        .bicon { font-size: 28px; margin-bottom: 8px; }
+        .bname { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+        .bcount { font-size: 11px; color: var(--muted); }
+
+        /* ══════════════════════════════
+           BUILDING VIEW
+        ══════════════════════════════ */
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 14px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+        }
+        .header-inner {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .back-btn {
+            background: rgba(255,255,255,0.18);
+            border: none;
+            color: white;
+            padding: 7px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.3); }
+        .header-text h1 { font-size: 17px; font-weight: 700; }
+        .header-text .sub { font-size: 12px; opacity: 0.75; margin-top: 1px; }
+
+        .container { max-width: 760px; margin: 0 auto; padding: 20px 16px; }
+
+        /* ── Category pills (building view) ── */
+        .cat-filter {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .pill {
+            padding: 7px 15px;
+            border-radius: 20px;
+            border: 2px solid var(--border);
+            background: var(--card);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.18s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .pill:hover { border-color: var(--primary); color: var(--primary); }
+        .pill.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+        /* ── Floor tabs ── */
+        .floor-tabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 18px;
+            scrollbar-width: none;
+        }
+        .floor-tabs::-webkit-scrollbar { display: none; }
+        .ftab {
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            background: #e9ecef;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.18s;
+            color: var(--text);
+        }
+        .ftab.active { background: var(--primary); color: white; }
+
+        /* ── Facility cards ── */
+        .fac-grid { display: flex; flex-direction: column; gap: 10px; }
+        .fac-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 15px 16px;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.18s;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .fac-card:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(0,0,0,0.09); }
+        .fac-icon {
+            width: 46px; height: 46px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .ic-정수기    { background: #e3f2fd; }
+        .ic-엘리베이터 { background: #f3e5f5; }
+        .ic-화장실    { background: #fff3e0; }
+        .ic-경사로    { background: #e8f5e9; }
+
+        .fac-info { flex: 1; min-width: 0; }
+        .fac-name { font-weight: 700; font-size: 15px; margin-bottom: 3px; }
+        .fac-desc { font-size: 13px; color: var(--muted); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fac-meta { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+
+        .badge { padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+        .b-정상  { background: #d4edda; color: #155724; }
+        .b-고장  { background: #f8d7da; color: #721c24; }
+        .b-이전됨 { background: #fff3cd; color: #856404; }
+        .b-미확인 { background: #e9ecef; color: #495057; }
+        .meta-txt { font-size: 12px; color: var(--muted); }
+
+        /* ── Floor Plan ── */
+        .fp-container {
+            position: relative;
+            width: 100%;
+            margin-bottom: 16px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            background: white;
+            border: 1.5px solid var(--border);
+        }
+        .fp-svg {
+            width: 100%; height: auto; display: block;
+            cursor: default; transition: background 0.2s;
+        }
+        .fp-svg.pin-mode { cursor: crosshair; background: #fffbea; }
+        .fp-hint {
+            display: none;
+            position: absolute; top: 10px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(27,58,107,0.88); color: white;
+            padding: 7px 18px; border-radius: 20px;
+            font-size: 13px; font-weight: 600;
+            white-space: nowrap; pointer-events: none;
+        }
+        .fp-hint.on { display: block; }
+        .fp-confirm {
+            display: none;
+            position: absolute; bottom: 10px; left: 50%;
+            transform: translateX(-50%);
+            gap: 8px; white-space: nowrap;
+        }
+        .fp-confirm.on { display: flex; }
+        .fp-confirm-yes {
+            background: var(--primary); color: white;
+            border: none; border-radius: 20px;
+            padding: 9px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .fp-confirm-no {
+            background: rgba(0,0,0,0.45); color: white;
+            border: none; border-radius: 20px;
+            padding: 9px 14px; font-size: 14px; cursor: pointer;
+        }
+        .fp-pin { cursor: pointer; }
+        .fp-pin:hover circle { opacity: 1 !important; }
+
+        /* ── FAB ── */
+        .fab {
+            position: fixed;
+            bottom: 24px; right: 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 14px 22px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 18px rgba(27,58,107,0.45);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 90;
+        }
+        .fab:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(27,58,107,0.55); }
+
+        /* ── Modal ── */
+        .overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.48);
+            z-index: 200;
+            display: flex; align-items: flex-end; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.28s;
+        }
+        .overlay.open { opacity: 1; pointer-events: all; }
+        .modal {
+            background: white;
+            border-radius: 22px 22px 0 0;
+            padding: 6px 22px 30px;
+            width: 100%; max-width: 620px;
+            max-height: 88vh;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(.32,.72,0,1);
+        }
+        .overlay.open .modal { transform: translateY(0); }
+        .handle { width: 38px; height: 4px; background: #dee2e6; border-radius: 2px; margin: 12px auto 18px; }
+        .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+
+        /* ── Form ── */
+        .fg { margin-bottom: 15px; }
+        .flabel { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #444; }
+        .finput, .fselect, .ftextarea {
+            width: 100%; padding: 11px 13px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: inherit;
+            background: white;
+            transition: border-color 0.18s;
+        }
+        .finput:focus, .fselect:focus, .ftextarea:focus { outline: none; border-color: var(--primary); }
+        .ftextarea { resize: vertical; min-height: 78px; }
+
+        .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .copt {
+            padding: 12px 8px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px; font-weight: 600;
+            transition: all 0.18s;
+        }
+        .copt:hover { border-color: var(--primary); }
+        .copt.sel { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+        .copt .cemoji { font-size: 22px; display: block; margin-bottom: 3px; }
+
+        .status-row { display: flex; gap: 8px; }
+        .sopt {
+            flex: 1; padding: 9px;
+            border: 2px solid var(--border); border-radius: 10px;
+            cursor: pointer; text-align: center;
+            font-size: 13px; font-weight: 700;
+            transition: all 0.18s; background: white;
+        }
+        .sopt.sel-정상  { border-color: #28a745; background: #d4edda; color: #155724; }
+        .sopt.sel-고장  { border-color: #dc3545; background: #f8d7da; color: #721c24; }
+        .sopt.sel-이전됨 { border-color: #ffc107; background: #fff3cd; color: #856404; }
+
+        .upload-area {
+            border: 2px dashed var(--border); border-radius: 10px;
+            padding: 18px; text-align: center;
+            cursor: pointer; font-size: 14px; color: var(--muted);
+            transition: all 0.18s;
+        }
+        .upload-area:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+        .previews { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .preview-wrap { position: relative; }
+        .pimg { width: 76px; height: 76px; border-radius: 8px; object-fit: cover; border: 2px solid var(--border); }
+        .pdel {
+            position: absolute; top: -6px; right: -6px;
+            background: #dc3545; color: white;
+            border: none; border-radius: 50%;
+            width: 20px; height: 20px;
+            font-size: 11px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .sbtn {
+            width: 100%; padding: 14px;
+            background: var(--primary); color: white;
+            border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 700;
+            cursor: pointer; margin-top: 6px;
+            transition: opacity 0.18s;
+        }
+        .sbtn:hover { opacity: 0.9; }
+        .sbtn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .cancel-btn { width: 100%; padding: 11px; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 14px; margin-top: 6px; }
+
+        /* ── Detail modal ── */
+        .photo-strip { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 15px; padding-bottom: 2px; scrollbar-width: none; }
+        .photo-strip::-webkit-scrollbar { display: none; }
+        .strip-img { width: 190px; height: 140px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+        .no-img { width: 100%; height: 110px; background: #f0f1f3; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; margin-bottom: 15px; }
+
+        .dsec { margin-bottom: 15px; }
+        .dlabel { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+
+        .vote-row { display: flex; gap: 10px; }
+        .vbtn { flex: 1; padding: 11px; border: 2px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700; background: white; transition: all 0.18s; }
+        .vbtn.up:hover  { border-color: #28a745; background: #d4edda; color: #155724; }
+        .vbtn.down:hover { border-color: #dc3545; background: #f8d7da; color: #721c24; }
+
+        .comments { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; max-height: 180px; overflow-y: auto; }
+        .citem { background: #f6f7f9; border-radius: 10px; padding: 9px 12px; }
+        .ctext { font-size: 14px; margin-bottom: 3px; }
+        .ctime { font-size: 11px; color: var(--muted); }
+        .no-comment { font-size: 13px; color: var(--muted); text-align: center; padding: 10px; }
+
+        .cinput-row { display: flex; gap: 8px; }
+        .cinput { flex: 1; padding: 10px 13px; border: 2px solid var(--border); border-radius: 10px; font-size: 14px; font-family: inherit; }
+        .cinput:focus { outline: none; border-color: var(--primary); }
+        .csub { padding: 10px 16px; background: var(--primary); color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700; }
+
+        .schg-row { display: flex; gap: 7px; flex-wrap: wrap; }
+        .schg { padding: 6px 13px; border: 2px solid var(--border); border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; background: white; transition: all 0.18s; }
+        .schg:hover { border-color: var(--primary); }
+
+        .report-btn { width:100%; padding:9px; border:none; background:none; color:#dc3545; cursor:pointer; font-size:13px; margin-top:6px; }
+        .close-btn  { width:100%; padding:9px; border:none; background:none; color:var(--muted); cursor:pointer; font-size:13px; }
+
+        /* ── Empty / Loading ── */
+        .empty { text-align:center; padding:44px 16px; color:var(--muted); }
+        .empty .eemoji { font-size:44px; margin-bottom:10px; }
+        .loading { text-align:center; padding:30px; color:var(--muted); font-size:15px; }
+
+        /* ── Toast ── */
+        .toast {
+            position: fixed;
+            bottom: 86px; left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: rgba(20,20,20,0.85);
+            color: white; padding: 11px 22px;
+            border-radius: 20px; font-size: 14px;
+            z-index: 400; opacity: 0;
+            transition: all 0.28s; white-space: nowrap;
+        }
+        .toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+
+        @media(max-width:480px) {
+            .building-grid { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+            .building-card { padding: 14px 8px; }
+            .fab .fab-label { display: none; }
+            .home-logo { width: 130px; }
+            .home-logo-wrap { margin-top: 18vh; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ View: Home ═══ -->
+<div class="view active" id="homeView">
+
+    <div class="home-logo-wrap">
+        <img src="logo.png" alt="어디있충" class="home-logo"
+             onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block'">
+        <div id="logoFallback" style="display:none; font-size:32px; font-weight:900; color:var(--primary); letter-spacing:-1px;">어디있충</div>
+        <div class="home-tagline">충남대학교 캠퍼스 편의·접근성 지도</div>
+    </div>
+
+    <div class="home-buildings">
+        <div class="home-buildings-label">건물 선택</div>
+        <div class="building-grid">
+            <div class="building-card" onclick="selectBuilding('사과대')">
+                <div class="bicon">🌱</div>
+                <div class="bname">사과대</div>
+                <div class="bcount" id="cnt-사과대">—</div>
+            </div>
+            <div class="building-card" onclick="selectBuilding('자연대3')">
+                <div class="bicon">🔬</div>
+                <div class="bname">자연대 3호관</div>
+                <div class="bcount" id="cnt-자연대3">—</div>
+            </div>
+            <div class="building-card" onclick="selectBuilding('자연대4')">
+                <div class="bicon">⚗️</div>
+                <div class="bname">자연대 4호관</div>
+                <div class="bcount" id="cnt-자연대4">—</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top:auto;padding:32px 0 24px;font-size:12px;color:#bbb;text-align:center;">
+        © 2025 김선영. All rights reserved.
+    </div>
+
+</div>
+
+<!-- ═══ View: Building ═══ -->
+<div class="view" id="buildingView">
+    <header class="header">
+        <div class="header-inner">
+            <button class="back-btn" onclick="goHome()">← 뒤로</button>
+            <div class="header-text">
+                <h1 id="hTitle">건물명</h1>
+                <div class="sub" id="hSub">전체 시설</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="cat-filter">
+            <button class="pill active" data-cat="전체"      onclick="setFilter('전체')">🔍 전체</button>
+            <button class="pill"        data-cat="정수기"     onclick="setFilter('정수기')">💧 정수기</button>
+            <button class="pill"        data-cat="엘리베이터"  onclick="setFilter('엘리베이터')">🛗 엘리베이터</button>
+            <button class="pill"        data-cat="화장실"     onclick="setFilter('화장실')">🚻 화장실</button>
+            <button class="pill"        data-cat="경사로"     onclick="setFilter('경사로')">♿ 경사로</button>
+        </div>
+
+        <div class="floor-tabs" id="floorTabs"></div>
+
+        <!-- 평면도 -->
+        <div class="fp-container" id="fpContainer">
+            <svg id="fpSVG" class="fp-svg" xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 510 300" onclick="fpClick(event)"></svg>
+            <div class="fp-hint" id="fpHint">📍 위치를 탭하세요</div>
+            <div class="fp-confirm" id="fpConfirm">
+                <button class="fp-confirm-yes" onclick="confirmPin()">✅ 여기에 추가</button>
+                <button class="fp-confirm-no"  onclick="cancelPin()">취소</button>
+            </div>
+        </div>
+
+        <div class="fac-grid" id="facGrid"></div>
+    </div>
+
+    <button class="fab" onclick="startPin()">➕ <span class="fab-label">정보 추가</span></button>
+</div>
+
+<!-- ═══ Modal: 추가 ═══ -->
+<div class="overlay" id="addOverlay" onclick="overlayClick(event,'addOverlay')">
+    <div class="modal">
+        <div class="handle"></div>
+        <div class="modal-title">새 시설 정보 추가</div>
+
+        <div class="fg">
+            <label class="flabel">카테고리 *</label>
+            <div class="cat-grid">
+                <div class="copt" data-c="정수기"    onclick="pickCat('정수기')">   <span class="cemoji">💧</span>정수기</div>
+                <div class="copt" data-c="엘리베이터" onclick="pickCat('엘리베이터')"><span class="cemoji">🛗</span>엘리베이터</div>
+                <div class="copt" data-c="화장실"    onclick="pickCat('화장실')">   <span class="cemoji">🚻</span>화장실</div>
+                <div class="copt" data-c="경사로"    onclick="pickCat('경사로')">   <span class="cemoji">♿</span>경사로 입구</div>
+            </div>
+        </div>
+
+        <div class="fg">
+            <label class="flabel">층수 *</label>
+            <select class="fselect" id="floorSel">
+                <option value="">층을 선택하세요</option>
+                <option value="B1">지하 1층</option>
+                <option value="1">1층</option>
+                <option value="2">2층</option>
+                <option value="3">3층</option>
+                <option value="4">4층</option>
+                <option value="5">5층</option>
+                <option value="6">6층</option>
+                <option value="7">7층</option>
+                <option value="8">8층</option>
+            </select>
+        </div>
+
+        <div class="fg">
+            <label class="flabel">위치 설명 *</label>
+            <textarea class="ftextarea" id="locInput" placeholder="예: 정문 들어와 왼쪽 복도 끝, 계단 옆"></textarea>
+        </div>
+
+        <div class="fg">
+            <label class="flabel">상태</label>
+            <div class="status-row">
+                <div class="sopt sel-정상"  data-s="정상"  onclick="pickStatus('정상')">✅ 정상</div>
+                <div class="sopt"           data-s="고장"  onclick="pickStatus('고장')">❌ 고장</div>
+                <div class="sopt"           data-s="이전됨" onclick="pickStatus('이전됨')">📦 이전됨</div>
+            </div>
+        </div>
+
+        <div class="fg">
+            <label class="flabel">사진 (최대 3장, 선택)</label>
+            <div class="upload-area" onclick="document.getElementById('photoFile').click()">
+                📷 사진을 추가하려면 여기를 탭하세요
+                <input type="file" id="photoFile" accept="image/*" multiple style="display:none" onchange="handlePhotos(event)">
+            </div>
+            <div class="previews" id="previews"></div>
+        </div>
+
+        <button class="sbtn" id="addSubmit" onclick="submitFac()">등록하기</button>
+        <button class="cancel-btn" onclick="closeAdd()">취소</button>
+    </div>
+</div>
+
+<!-- ═══ Modal: 상세 ═══ -->
+<div class="overlay" id="detailOverlay" onclick="overlayClick(event,'detailOverlay')">
+    <div class="modal" id="detailBody">
+        <div class="handle"></div>
+        <div class="loading">⏳ 불러오는 중…</div>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import {
+    getFirestore, collection, addDoc, getDocs,
+    query, where, orderBy, updateDoc, doc,
+    increment, getDoc, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+// ── Floor Plan Configs ──
+const FP = {
+  '사과대': {
+    vw:510, vh:300,
+    top: p=>[
+      {n:`${p}01`,x:110,y:0,w:76,h:65},{n:`${p}02`,x:186,y:0,w:76,h:65},
+      {n:`${p}04`,x:288,y:0,w:64,h:65},{n:`${p}05`,x:352,y:0,w:64,h:65}],
+    right: p=>[
+      {n:`${p}06`,x:416,y:0,w:94,h:118},{n:`${p}07`,x:416,y:118,w:94,h:117}],
+    bot: p=>[
+      {n:`${p}08`,x:186,y:238,w:77,h:62},{n:`${p}09`,x:263,y:238,w:77,h:62},{n:`${p}10`,x:340,y:238,w:76,h:62}],
+    sx:110,sy:65,sw:76,sh:110, ex:186,ey:65,ew:66,eh:60,
+    hx:252,hy:65,hw:164,hh:173, enty:130
+  },
+  '자연대3': {
+    vw:510, vh:300,
+    top: p=>[
+      {n:`${p}01`,x:110,y:0,w:55,h:65},{n:`${p}02`,x:165,y:0,w:55,h:65},
+      {n:`${p}03`,x:220,y:0,w:55,h:65},{n:`${p}04`,x:275,y:0,w:55,h:65},
+      {n:`${p}05`,x:330,y:0,w:55,h:65},{n:`${p}06`,x:385,y:0,w:55,h:65}],
+    right: p=>[
+      {n:`${p}07`,x:440,y:0,w:70,h:120},{n:`${p}08`,x:440,y:120,w:70,h:115}],
+    bot: p=>[
+      {n:`${p}09`,x:165,y:238,w:65,h:62},{n:`${p}10`,x:230,y:238,w:65,h:62},
+      {n:`${p}11`,x:295,y:238,w:65,h:62},{n:`${p}12`,x:360,y:238,w:65,h:62}],
+    sx:110,sy:65,sw:55,sh:110, ex:165,ey:65,ew:55,eh:60,
+    hx:220,hy:65,hw:220,hh:173, enty:130
+  },
+  '자연대4': {
+    vw:510, vh:300,
+    top: p=>[
+      {n:`${p}01`,x:110,y:0,w:60,h:65},{n:`${p}02`,x:170,y:0,w:60,h:65},
+      {n:`${p}03`,x:230,y:0,w:60,h:65},{n:`${p}04`,x:290,y:0,w:60,h:65},
+      {n:`${p}05`,x:350,y:0,w:60,h:65}],
+    right: p=>[
+      {n:`${p}06`,x:410,y:0,w:100,h:120},{n:`${p}07`,x:410,y:120,w:100,h:115}],
+    bot: p=>[
+      {n:`${p}08`,x:170,y:238,w:77,h:62},{n:`${p}09`,x:247,y:238,w:77,h:62},{n:`${p}10`,x:324,y:238,w:76,h:62}],
+    sx:110,sy:65,sw:60,sh:110, ex:170,ey:65,ew:65,eh:60,
+    hx:235,hy:65,hw:175,hh:173, enty:130
+  }
+};
+
+const CAT_COLORS = {'정수기':'#2196F3','엘리베이터':'#9C27B0','화장실':'#FF9800','경사로':'#4CAF50'};
+
+function makeFP(b, floor) {
+  const c = FP[b]; if (!c) return `<text x="255" y="155" text-anchor="middle" fill="#aaa" font-size="13">평면도 준비 중</text>`;
+  const p = floor === 'B1' ? 'B1' : floor;
+  const rooms = [...c.top(p), ...c.right(p), ...c.bot(p)];
+  const rightX = c.right(p)[0].x; // x where right wing starts
+  const corW = rightX - 110;      // corridor width (left portion)
+  const CH = 24;                   // corridor strip height
+  const roomSvg = rooms.map(r=>`
+    <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#fff" stroke="#666" stroke-width="1.2"/>
+    <text x="${r.x+r.w/2}" y="${r.y+r.h/2+4}" text-anchor="middle" font-size="10" fill="#444">${r.n}</text>`).join('');
+  return `
+    <defs>
+      <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#bbb" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect x="110" y="0" width="${c.vw-110}" height="${c.vh}" fill="#f8f9fb" stroke="#444" stroke-width="2"/>
+    <rect x="${c.hx}" y="${c.hy}" width="${c.hw}" height="${c.hh}" fill="#EEF3FF" stroke="none"/>
+    <!-- 위쪽 복도 -->
+    <rect x="110" y="${c.hy}" width="${corW}" height="${CH}" fill="#D9E3F0" stroke="none"/>
+    <text x="${110 + corW/2}" y="${c.hy + CH/2 + 4}" text-anchor="middle" font-size="9" fill="#7a8fa8" letter-spacing="3">복 도</text>
+    <!-- 아래쪽 복도 -->
+    <rect x="110" y="${c.hy + c.hh - CH}" width="${corW}" height="${CH}" fill="#D9E3F0" stroke="none"/>
+    <text x="${110 + corW/2}" y="${c.hy + c.hh - CH/2 + 4}" text-anchor="middle" font-size="9" fill="#7a8fa8" letter-spacing="3">복 도</text>
+    <rect x="${c.sx}" y="${c.sy}" width="${c.sw}" height="${c.sh}" fill="url(#hatch)" stroke="#666" stroke-width="1.2"/>
+    <text x="${c.sx+c.sw/2}" y="${c.sy+c.sh/2+4}" text-anchor="middle" font-size="9" fill="#888">계단</text>
+    <rect x="${c.ex}" y="${c.ey}" width="${c.ew}" height="${c.eh}" fill="#E8EAF6" stroke="#666" stroke-width="1.2"/>
+    <text x="${c.ex+c.ew/2}" y="${c.ey+c.eh/2+5}" text-anchor="middle" font-size="11" font-weight="bold" fill="#333">EV</text>
+    ${roomSvg}
+    <line x1="5" y1="${c.enty}" x2="108" y2="${c.enty}" stroke="#1B3A6B" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <polygon points="108,${c.enty-5} 118,${c.enty} 108,${c.enty+5}" fill="#1B3A6B"/>
+    <text x="4" y="${c.enty-5}" font-size="8" fill="#555">주출입구</text>`;
+}
+
+function addPins(facilities) {
+  const c = FP[curBuilding]; if (!c) return;
+  const svg = document.getElementById('fpSVG');
+  facilities.filter(f=>f.pinX!=null).forEach(f=>{
+    const x = f.pinX/100*c.vw, y = f.pinY/100*c.vh;
+    const col = CAT_COLORS[f.category]||'#888';
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','fp-pin');
+    g.onclick = ()=>openDetail(f.id);
+    g.innerHTML = `
+      <circle cx="${x}" cy="${y}" r="13" fill="${col}" opacity="0.85" stroke="white" stroke-width="2"/>
+      <text x="${x}" y="${y+5}" text-anchor="middle" font-size="13">${ICONS[f.category]||'📍'}</text>`;
+    svg.appendChild(g);
+  });
+}
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBeKqlc6DWm--01cz-4_-Y7OuEKKBnBJp8",
+    authDomain: "cnu-campus-map.firebaseapp.com",
+    projectId: "cnu-campus-map",
+    storageBucket: "cnu-campus-map.firebasestorage.app",
+    messagingSenderId: "817558058707",
+    appId: "1:817558058707:web:d03e4ac997467858700626"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+let curBuilding  = null;
+let curFloor     = null;
+let curFilter    = '전체';
+let pickedCat    = null;
+let pickedStatus = '정상';
+let pickedPhotos = [];
+let curFacId     = null;
+
+const BUILDINGS = {
+    '사과대':  { label: '사과대',      floors: ['B1','1','2','3','4','5'] },
+    '자연대3': { label: '자연대 3호관', floors: ['1','2','3','4','5','6','7'] },
+    '자연대4': { label: '자연대 4호관', floors: ['1','2','3','4','5','6','7'] },
+};
+const ICONS = { '정수기':'💧', '엘리베이터':'🛗', '화장실':'🚻', '경사로':'♿' };
+const FLOOR_LABEL = f => f === 'B1' ? 'B1층' : f + '층';
+
+// ── Init ──
+loadCounts();
+
+async function loadCounts() {
+    for (const k of Object.keys(BUILDINGS)) {
+        try {
+            const snap = await getDocs(query(collection(db,'facilities'), where('building','==',k)));
+            const el = document.getElementById(`cnt-${k}`);
+            if (el) el.textContent = snap.size > 0 ? `시설 ${snap.size}개` : '아직 없음';
+        } catch(e) { console.warn(e); }
+    }
+}
+
+// ── Navigation ──
+window.goHome = () => {
+    cancelPin();
+    show('homeView');
+    hide('buildingView');
+    curBuilding = null;
+    curFilter = '전체';
+    document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.cat === '전체'));
+};
+
+// ── Pin mode state ──
+let pinMode = false;
+let tempPinX = null, tempPinY = null;
+
+window.startPin = () => {
+  pinMode = true;
+  document.getElementById('fpSVG').classList.add('pin-mode');
+  document.getElementById('fpHint').classList.add('on');
+  document.getElementById('fpConfirm').classList.remove('on');
+  // scroll to floor plan
+  document.getElementById('fpContainer').scrollIntoView({behavior:'smooth',block:'center'});
+};
+window.cancelPin = () => {
+  pinMode = false; tempPinX = null; tempPinY = null;
+  document.getElementById('fpSVG').classList.remove('pin-mode');
+  document.getElementById('fpHint').classList.remove('on');
+  document.getElementById('fpConfirm').classList.remove('on');
+  document.getElementById('tempPinEl')?.remove();
+};
+window.fpClick = (e) => {
+  if (!pinMode) return;
+  const svg = document.getElementById('fpSVG');
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const sp = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const c = FP[curBuilding] || {vw:510,vh:300};
+  tempPinX = sp.x / c.vw * 100;
+  tempPinY = sp.y / c.vh * 100;
+  // draw temp pin
+  document.getElementById('tempPinEl')?.remove();
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.id = 'tempPinEl';
+  g.innerHTML = `
+    <circle cx="${sp.x}" cy="${sp.y}" r="14" fill="#1B3A6B" opacity="0.85" stroke="white" stroke-width="2.5"/>
+    <text x="${sp.x}" y="${sp.y+6}" text-anchor="middle" font-size="15">📍</text>`;
+  svg.appendChild(g);
+  document.getElementById('fpConfirm').classList.add('on');
+};
+window.confirmPin = () => {
+  pinMode = false;
+  document.getElementById('fpSVG').classList.remove('pin-mode');
+  document.getElementById('fpHint').classList.remove('on');
+  document.getElementById('fpConfirm').classList.remove('on');
+  openAdd();
+};
+
+window.selectBuilding = async (key) => {
+    curBuilding = key;
+    curFloor = BUILDINGS[key].floors[0];
+    curFilter = '전체';
+    document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.cat === '전체'));
+    hide('homeView');
+    show('buildingView');
+    document.getElementById('hTitle').textContent = BUILDINGS[key].label;
+    document.getElementById('hSub').textContent   = '전체 시설';
+    // Draw floor plan
+    const svg = document.getElementById('fpSVG');
+    svg.innerHTML = makeFP(key, curFloor);
+    renderFloorTabs();
+    await loadFacilities();
+};
+
+window.setFilter = (cat) => {
+    curFilter = cat;
+    document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.cat === cat));
+    document.getElementById('hSub').textContent = cat === '전체' ? '전체 시설' : (ICONS[cat]||'') + ' ' + cat;
+    loadFacilities();
+};
+
+// ── Floor tabs ──
+function renderFloorTabs() {
+    document.getElementById('floorTabs').innerHTML = BUILDINGS[curBuilding].floors.map(f =>
+        `<button class="ftab ${f===curFloor?'active':''}" onclick="pickFloor('${f}')">${FLOOR_LABEL(f)}</button>`
+    ).join('');
+}
+
+window.pickFloor = async (f) => {
+    curFloor = f;
+    cancelPin();
+    document.querySelectorAll('.ftab').forEach(t => t.classList.toggle('active', t.textContent === FLOOR_LABEL(f)));
+    document.getElementById('fpSVG').innerHTML = makeFP(curBuilding, f);
+    await loadFacilities();
+};
+
+// ── Load facilities ──
+async function loadFacilities() {
+    const grid = document.getElementById('facGrid');
+    grid.innerHTML = '<div class="loading">⏳ 불러오는 중…</div>';
+    try {
+        let constraints = [where('building','==',curBuilding), where('floor','==',curFloor)];
+        if (curFilter !== '전체') constraints.push(where('category','==',curFilter));
+        const snap = await getDocs(query(collection(db,'facilities'), ...constraints));
+        if (snap.empty) {
+            grid.innerHTML = `<div class="empty"><div class="eemoji">🔍</div>
+                <p style="font-weight:700;margin-bottom:6px">아직 등록된 시설이 없어요</p>
+                <p style="font-size:13px">➕ 버튼으로 평면도에 핀을 찍어 등록해보세요!</p></div>`;
+            return;
+        }
+        const list = [];
+        snap.forEach(d => list.push({id:d.id,...d.data()}));
+        grid.innerHTML = list.map(facCard).join('');
+        addPins(list);
+    } catch(e) {
+        console.error(e);
+        grid.innerHTML = '<div class="loading">❌ 불러오기 실패. 다시 시도해주세요.</div>';
+    }
+}
+
+function facCard(f) {
+    return `<div class="fac-card" onclick="openDetail('${f.id}')">
+        <div class="fac-icon ic-${f.category}">${ICONS[f.category]||'📍'}</div>
+        <div class="fac-info">
+            <div class="fac-name">${f.category}</div>
+            <div class="fac-desc">${esc(f.location||'위치 정보 없음')}</div>
+            <div class="fac-meta">
+                <span class="badge b-${f.status||'미확인'}">${f.status||'미확인'}</span>
+                ${(f.photoCount||0)>0?`<span class="meta-txt">📷 ${f.photoCount}장</span>`:''}
+                <span class="meta-txt">👍 ${f.upvotes||0}</span>
+                ${(f.commentCount||0)>0?`<span class="meta-txt">💬 ${f.commentCount}</span>`:''}
+            </div>
+        </div>
+    </div>`;
+}
+
+// ── Add Modal ──
+window.openAdd = () => {
+    pickedCat = null; pickedStatus = '정상'; pickedPhotos = [];
+    document.querySelectorAll('.copt').forEach(o => o.classList.remove('sel'));
+    document.querySelectorAll('.sopt').forEach(o => { o.className='sopt'; if(o.dataset.s==='정상') o.classList.add('sel-정상'); });
+    document.getElementById('locInput').value = '';
+    document.getElementById('previews').innerHTML = '';
+    document.getElementById('floorSel').value = (curFloor && curFloor!=='B1') ? curFloor : '';
+    openOverlay('addOverlay');
+};
+window.closeAdd = () => closeOverlay('addOverlay');
+
+window.pickCat = (c) => {
+    pickedCat = c;
+    document.querySelectorAll('.copt').forEach(o => o.classList.toggle('sel', o.dataset.c===c));
+};
+window.pickStatus = (s) => {
+    pickedStatus = s;
+    document.querySelectorAll('.sopt').forEach(o => { o.className='sopt'; if(o.dataset.s===s) o.classList.add(`sel-${s}`); });
+};
+
+window.handlePhotos = async (e) => {
+    const files = Array.from(e.target.files).slice(0, 3 - pickedPhotos.length);
+    for (const f of files) {
+        if (pickedPhotos.length >= 3) break;
+        pickedPhotos.push(await compress(f, 900, 0.72));
+    }
+    renderPreviews();
+    e.target.value = '';
+};
+window.removePhoto = (i) => { pickedPhotos.splice(i,1); renderPreviews(); };
+
+function renderPreviews() {
+    document.getElementById('previews').innerHTML = pickedPhotos.map((p,i) =>
+        `<div class="preview-wrap"><img src="${p}" class="pimg"><button class="pdel" onclick="removePhoto(${i})">✕</button></div>`
+    ).join('');
+}
+
+window.submitFac = async () => {
+    if (!pickedCat) { toast('카테고리를 선택해주세요'); return; }
+    const floor = document.getElementById('floorSel').value;
+    if (!floor)    { toast('층수를 선택해주세요'); return; }
+    const loc = document.getElementById('locInput').value.trim();
+    if (!loc)      { toast('위치 설명을 입력해주세요'); return; }
+    const btn = document.getElementById('addSubmit');
+    btn.disabled = true; btn.textContent = '등록 중…';
+    try {
+        const ref = await addDoc(collection(db,'facilities'), {
+            building: curBuilding, floor, category: pickedCat, location: loc,
+            status: pickedStatus, upvotes: 0, downvotes: 0,
+            photoCount: pickedPhotos.length, commentCount: 0, reportCount: 0,
+            ...(tempPinX != null ? {pinX: tempPinX, pinY: tempPinY} : {}),
+            createdAt: serverTimestamp()
+        });
+        tempPinX = null; tempPinY = null;
+        document.getElementById('tempPinEl')?.remove();
+        for (const data of pickedPhotos)
+            await addDoc(collection(db,'photos'), { facilityId: ref.id, data, createdAt: serverTimestamp() });
+        closeAdd();
+        toast('✅ 등록 완료! 감사해요 😊');
+        await loadFacilities();
+        await loadCounts();
+    } catch(e) { console.error(e); toast('❌ 등록 실패. 다시 시도해주세요.'); }
+    btn.disabled = false; btn.textContent = '등록하기';
+};
+
+// ── Detail Modal ──
+window.openDetail = async (id) => {
+    curFacId = id;
+    const body = document.getElementById('detailBody');
+    body.innerHTML = '<div class="handle"></div><div class="loading">⏳ 불러오는 중…</div>';
+    openOverlay('detailOverlay');
+    try {
+        const fdoc = await getDoc(doc(db,'facilities',id));
+        if (!fdoc.exists()) { body.innerHTML='<div class="loading">❌ 없는 정보입니다</div>'; return; }
+        const f = {id:fdoc.id,...fdoc.data()};
+        const photosSnap = await getDocs(query(collection(db,'photos'), where('facilityId','==',id)));
+        const photos = []; photosSnap.forEach(d => photos.push(d.data().data));
+        const cSnap = await getDocs(query(collection(db,'comments'), where('facilityId','==',id), orderBy('createdAt','asc')));
+        const comments = []; cSnap.forEach(d => comments.push({id:d.id,...d.data()}));
+        body.innerHTML = renderDetail(f, photos, comments);
+    } catch(e) { console.error(e); body.innerHTML='<div class="loading">❌ 불러오기 실패</div>'; }
+};
+
+function renderDetail(f, photos, comments) {
+    const photoHtml = photos.length > 0
+        ? `<div class="photo-strip">${photos.map(p=>`<img src="${p}" class="strip-img">`).join('')}</div>`
+        : `<div class="no-img">📷 등록된 사진이 없어요</div>`;
+    const commentHtml = comments.length > 0
+        ? comments.map(c=>`<div class="citem"><div class="ctext">${esc(c.text)}</div><div class="ctime">${timeAgo(c.createdAt)}</div></div>`).join('')
+        : `<div class="no-comment">아직 댓글이 없어요</div>`;
+    return `
+    <div class="handle"></div>
+    ${photoHtml}
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:15px">
+        <div class="fac-icon ic-${f.category}" style="width:46px;height:46px">${ICONS[f.category]||'📍'}</div>
+        <div><div style="font-size:18px;font-weight:700">${f.category}</div>
+        <span class="badge b-${f.status||'미확인'}">${f.status||'미확인'}</span></div>
+    </div>
+    <div class="dsec"><div class="dlabel">위치</div><div style="font-size:15px">${esc(f.location)}</div></div>
+    <div class="dsec">
+        <div class="dlabel">상태 변경 (잘못됐나요?)</div>
+        <div class="schg-row">
+            <button class="schg" onclick="changeStatus('정상')">✅ 정상</button>
+            <button class="schg" onclick="changeStatus('고장')">❌ 고장</button>
+            <button class="schg" onclick="changeStatus('이전됨')">📦 이전됨</button>
+        </div>
+    </div>
+    <div class="dsec">
+        <div class="dlabel">이 정보가 맞나요?</div>
+        <div class="vote-row">
+            <button class="vbtn up"   onclick="vote('up')">👍 맞아요 (${f.upvotes||0})</button>
+            <button class="vbtn down" onclick="vote('down')">👎 틀려요 (${f.downvotes||0})</button>
+        </div>
+    </div>
+    <div class="dsec">
+        <div class="dlabel">댓글 · 제보 (${comments.length})</div>
+        <div class="comments">${commentHtml}</div>
+        <div class="cinput-row">
+            <input class="cinput" id="cinput" placeholder="고장, 위치 변경 등 알려주세요…" maxlength="200">
+            <button class="csub" onclick="submitComment()">등록</button>
+        </div>
+    </div>
+    <button class="report-btn" onclick="reportFac()">🚩 부정확한 정보 신고</button>
+    <button class="close-btn"  onclick="closeDetail()">닫기</button>`;
+}
+
+window.closeDetail = () => closeOverlay('detailOverlay');
+window.vote = async (type) => {
+    try {
+        await updateDoc(doc(db,'facilities',curFacId), { [type==='up'?'upvotes':'downvotes']: increment(1) });
+        toast(type==='up' ? '👍 투표 완료!' : '👎 투표 완료!');
+        openDetail(curFacId);
+    } catch(e) { toast('❌ 오류가 발생했어요'); }
+};
+window.changeStatus = async (s) => {
+    try {
+        await updateDoc(doc(db,'facilities',curFacId), {status: s});
+        toast(`상태를 "${s}"으로 변경했어요`);
+        openDetail(curFacId); loadFacilities();
+    } catch(e) { toast('❌ 변경 실패'); }
+};
+window.submitComment = async () => {
+    const input = document.getElementById('cinput');
+    const text  = input.value.trim();
+    if (!text) return;
+    try {
+        await addDoc(collection(db,'comments'), { facilityId: curFacId, text, createdAt: serverTimestamp() });
+        await updateDoc(doc(db,'facilities',curFacId), { commentCount: increment(1) });
+        input.value = '';
+        toast('💬 댓글 등록 완료!');
+        openDetail(curFacId);
+    } catch(e) { toast('❌ 등록 실패'); }
+};
+window.reportFac = async () => {
+    if (!confirm('부정확하거나 중복된 정보인가요?')) return;
+    try {
+        await updateDoc(doc(db,'facilities',curFacId), {reportCount: increment(1)});
+        toast('🚩 신고 완료. 검토 후 처리될 예정이에요.');
+        closeDetail();
+    } catch(e) { toast('❌ 신고 실패'); }
+};
+
+// ── Utilities ──
+function openOverlay(id)  { document.getElementById(id).classList.add('open'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+function show(id) { document.getElementById(id).classList.add('active'); }
+function hide(id) { document.getElementById(id).classList.remove('active'); }
+window.overlayClick = (e, id) => { if (e.target.classList.contains('overlay')) closeOverlay(id); };
+
+function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2600);
+}
+function esc(s) {
+    if (!s) return '';
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function timeAgo(ts) {
+    if (!ts) return '방금 전';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    const sec = Math.floor((Date.now() - d) / 1000);
+    if (sec < 60) return '방금 전';
+    if (sec < 3600) return `${Math.floor(sec/60)}분 전`;
+    if (sec < 86400) return `${Math.floor(sec/3600)}시간 전`;
+    return `${Math.floor(sec/86400)}일 전`;
+}
+function compress(file, maxPx, quality) {
+    return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = new Image();
+            img.onload = () => {
+                const ratio = Math.min(maxPx/img.width, maxPx/img.height, 1);
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width*ratio; canvas.height = img.height*ratio;
+                canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+</script>
+</body>
+</html>
